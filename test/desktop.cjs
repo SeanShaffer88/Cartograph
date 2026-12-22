@@ -28,9 +28,16 @@ test('native desktop: collections, capture, comparisons, budgets, alerts and per
  const call=(action,payload)=>page.evaluate(async({action,payload})=>window.shop.call(action,payload),{action,payload});
  // No web requests escape: replace the retailer protocol in both isolated sessions.
  await electron.evaluate(({session})=>{
-  const product={name:'Fixture headphones',sku:'fixture-black',offers:{'@type':'Offer',price:'79.99',priceCurrency:'USD',seller:{name:'Fixture seller'}}};
-  const html=`<!doctype html><title>Fixture headphones</title><h1>Fixture headphones</h1><script type="application/ld+json">${JSON.stringify({'@type':'Product',...product})}</script>`;
-  for(const partition of ['persist:shopping','price-check'])session.fromPartition(partition).protocol.handle('https',()=>new Response(html,{headers:{'content-type':'text/html'}}));
+  const fixture=request=>{
+   const {hostname,pathname}=new URL(request.url);
+   const lamp=hostname==='www.target.com'&&pathname==='/p/fixture-lamp';
+   if(!lamp&&hostname!=='www.bestbuy.com')return new Response('Unknown fixture',{status:404});
+   const name=lamp?'Desk lamp':'Fixture headphones';
+   const product={'@type':'Product',name,sku:lamp?'fixture-lamp':'fixture-black',offers:{'@type':'Offer',price:lamp?'45.00':'79.99',priceCurrency:'USD',seller:{name:'Fixture seller'}}};
+   const html=`<!doctype html><title>${name}</title><h1>${name}</h1><script type="application/ld+json">${JSON.stringify(product)}</script>`;
+   return new Response(html,{headers:{'content-type':'text/html'}});
+  };
+  for(const partition of ['persist:shopping','price-check'])session.fromPartition(partition).protocol.handle('https',fixture);
  });
  await page.locator('#add-collection').click();await page.locator('#collection-form input[name="name"]').fill('Desk refresh');await page.locator('#collection-form input[name="budget"]').fill('250');await page.locator('#collection-form .primary').click();
  await page.getByRole('button',{name:/Desk refresh/}).click();
@@ -43,7 +50,7 @@ test('native desktop: collections, capture, comparisons, budgets, alerts and per
  await page.getByRole('button',{name:/Desk refresh/}).click();await page.locator('[data-compare]').first().check();await page.locator('.nav[data-page="compare"]').click();assert.equal(await page.locator('.compare-product').count(),2);assert.match(await page.locator('.comparison').innerText(),/Fixture seller/);
  await page.locator('.nav[data-page="budgets"]').click();assert.match(await page.locator('#content').innerText(),/\$133\.99/);
  await page.locator('.nav[data-page="alerts"]').click();await page.locator('#check-prices').click();await page.waitForFunction(()=>document.querySelector('#check-prices')?.textContent.includes('Check prices now'));
- const snapshot=(await call('init')).data.state;assert.equal(snapshot.alerts.length,1);assert.equal(snapshot.alerts[0].price,79.99);assert.equal(snapshot.products.find(p=>p.name==='Fixture headphones').price,79.99);
+ const snapshot=(await call('init')).data.state;assert.equal(snapshot.alerts.length,1);assert.equal(snapshot.alerts[0].price,79.99);assert.equal(snapshot.products.find(p=>p.name==='Desk lamp').price,45);assert.equal(snapshot.products.find(p=>p.name==='Fixture headphones').price,79.99);
  // Retailer pages have no privileged bridge.
  const remoteCount=await electron.evaluate(({webContents})=>webContents.getAllWebContents().filter(w=>w.getURL().startsWith('https://')).length);assert.equal(remoteCount,1);
  assert.equal((await call('tab.open',{url:'https://evil.example'})).ok,false);

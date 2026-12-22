@@ -49,6 +49,9 @@ jobs:
             '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
           }
           [IO.File]::WriteAllLines((Join-Path $PWD 'dist/SHA256SUMS.txt'), $lines, [Text.UTF8Encoding]::new($false))
+          Write-Output "Source commit: $env:GITHUB_SHA"
+          Get-Content -LiteralPath dist/SHA256SUMS.txt
+          Write-Output "Checksum manifest SHA-256: $((Get-FileHash -LiteralPath dist/SHA256SUMS.txt -Algorithm SHA256).Hash.ToLowerInvariant())"
       - name: Launch the extracted Windows ZIP and test shopping flows
         shell: pwsh
         env:
