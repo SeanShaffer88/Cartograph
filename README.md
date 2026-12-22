@@ -105,7 +105,9 @@ node --test test/desktop.cjs
 
 The desktop test substitutes synthetic retailer pages. It proves app mechanics,
 not live store compatibility. It uses an isolated temporary data folder and closes
-its Electron process afterward.
+its Electron process afterward. The Windows release gate instead sets
+CARTOGRAPH_PACKAGED_EXE to Cartograph.exe from a fresh extraction of the ZIP.
+That mode verifies the default adjacent data folder and refuses to reuse existing data.
 
 Portable package, using a reviewed Windows x64 Electron runtime directory:
 
