@@ -4,9 +4,12 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {STORES,shoppingURL,initialState,validateState,reduce}=require('./core.cjs');
 // Keep all state next to the app, never in the registry or a shared browser profile.
-const root=process.env.CARTOGRAPH_DATA_DIR||path.join(app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'..'),'data');
-app.setPath('userData',root);
-app.setPath('sessionData',path.join(root,'browser'));
+const root=path.resolve(process.env.CARTOGRAPH_DATA_DIR||path.join(app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'..'),'data'));
+try {
+  require('node:fs').mkdirSync(path.join(root,'browser'),{recursive:true});
+  app.setPath('userData',root);
+  app.setPath('sessionData',path.join(root,'browser'));
+}catch(error){dialog.showErrorBox('Cartograph storage unavailable','Choose a writable app folder. '+error.message);app.exit(1);}
 app.setAppUserModelId('Cartograph.Shopping');
 let win,state,extractSource,writeQueue=Promise.resolve(),busy=false,autoTimer,shuttingDown=false,quitReady=false;
 const tabs=new Map();let active=null;let bounds={x:256,y:154,width:900,height:600};let browserVisible=false;

@@ -38,6 +38,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Desktop driver install failed' }
       - name: Native desktop integration with synthetic stores
         shell: pwsh
+        env:
+          DEBUG: pw:browser
+          ELECTRON_ENABLE_LOGGING: '1'
         run: |
           $env:CARTOGRAPH_PLAYWRIGHT = Join-Path $PWD 'node_modules/playwright'
           $env:CARTOGRAPH_ELECTRON = Join-Path $PWD 'node_modules/electron/dist/electron.exe'
