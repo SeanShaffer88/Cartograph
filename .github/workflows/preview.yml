@@ -42,6 +42,7 @@ jobs:
           DEBUG: pw:browser
           ELECTRON_ENABLE_LOGGING: '1'
         run: |
+          node scripts/diagnose-native.cjs
           $env:CARTOGRAPH_PLAYWRIGHT = Join-Path $PWD 'node_modules/playwright'
           $env:CARTOGRAPH_ELECTRON = Join-Path $PWD 'node_modules/electron/dist/electron.exe'
           node --test test/desktop.cjs
