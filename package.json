@@ -1,0 +1,16 @@
+{
+  "name": "cartograph",
+  "productName": "Cartograph",
+  "version": "0.1.0",
+  "description": "A private shopping workspace: collect, compare, budget and watch prices.",
+  "main": "src/main.cjs",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "check": "node --check src/main.cjs && node --check src/core.cjs && node --check src/app.js",
+    "package": "node scripts/package.cjs"
+  },
+  "devDependencies": {"electron": "45.3.2"}
+}

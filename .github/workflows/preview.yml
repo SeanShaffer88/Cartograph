@@ -1,0 +1,85 @@
+name: Verify and publish preview
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cartograph-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Core, storage and extraction tests
+        shell: pwsh
+        run: |
+          node --test test/*.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Automated tests failed' }
+          npm run check
+          if ($LASTEXITCODE -ne 0) { throw 'Syntax checks failed' }
+      - name: Install official Electron and desktop test driver
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Electron install failed' }
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.58.2
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop driver install failed' }
+      - name: Native desktop integration with synthetic stores
+        shell: pwsh
+        run: |
+          $env:CARTOGRAPH_PLAYWRIGHT = Join-Path $PWD 'node_modules/playwright'
+          $env:CARTOGRAPH_ELECTRON = Join-Path $PWD 'node_modules/electron/dist/electron.exe'
+          node --test test/desktop.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Native desktop gate failed' }
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Install Electron from the official package
+        run: npm install --no-audit --no-fund
+      - name: Build portable preview and source archive
+        shell: pwsh
+        run: |
+          node scripts/package.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          git archive --format=zip --prefix=Cartograph-source/ --output=dist/Cartograph-0.1.0-source.zip HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source archive failed' }
+          7z a -tzip dist/Cartograph-0.1.0-Windows-test-build.zip ./dist/Cartograph -mx=3 -bso0 -bsp0
+          if ($LASTEXITCODE -ne 0) { throw 'Portable archive failed' }
+          $lines = Get-ChildItem dist/*.zip | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          }
+          [IO.File]::WriteAllLines((Join-Path $PWD 'dist/SHA256SUMS.txt'), $lines, [Text.UTF8Encoding]::new($false))
+      - name: Publish an immutable early-access prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.1.0 --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output 'v0.1.0 already exists; leaving its tag and assets unchanged.'
+            exit 0
+          }
+          gh release create v0.1.0 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Cartograph 0.1.0 - Early-access preview' --notes-file RELEASE-NOTES.md dist/Cartograph-0.1.0-Windows-test-build.zip dist/Cartograph-0.1.0-source.zip dist/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Prerelease publication failed' }
