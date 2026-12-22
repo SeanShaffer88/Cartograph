@@ -93,13 +93,15 @@ document.addEventListener('change',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='product-search'){query=e.target.value;$('#product-grid').innerHTML=productCards(visibleProducts());}});
 document.addEventListener('submit',async e=>{
   e.preventDefault();const form=e.target;
-  if(form.id==='product-form'||form.id==='collection-form'){
+  // The saved record input is named id, so form.id can resolve to that input.
+  const formId=form.getAttribute('id');
+  if(formId==='product-form'||formId==='collection-form'){
     const button=$('button[type="submit"],button.primary',form);button.disabled=true;
-    try{const fields=Object.fromEntries(new FormData(form));if(form.id==='product-form')await api('command',{type:'product.save',product:fields});else await api('command',{type:'collection.save',...fields});form.closest('dialog').close();layout();toast(form.id==='product-form'?'Product saved to your collection.':'Collection saved.');}
+    try{const fields=Object.fromEntries(new FormData(form));if(formId==='product-form')await api('command',{type:'product.save',product:fields});else await api('command',{type:'collection.save',...fields});form.closest('dialog').close();layout();toast(formId==='product-form'?'Product saved to your collection.':'Collection saved.');}
     catch(err){$('.form-error',form).textContent=err.message;}finally{button.disabled=false;}
   }
-  if(form.id==='navigate-form')await run('tab.navigate',{url:form.elements.url.value});
-  if(form.id==='store-search'){const s=stores.find(s=>s.id===form.elements.store.value);await openStore(s.search+encodeURIComponent(form.elements.term.value));}
+  if(formId==='navigate-form')await run('tab.navigate',{url:form.elements.url.value});
+  if(formId==='store-search'){const s=stores.find(s=>s.id===form.elements.store.value);await openStore(s.search+encodeURIComponent(form.elements.term.value));}
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',layout));
 window.addEventListener('resize',layout);window.addEventListener('scroll',layout,{passive:true});

@@ -194,6 +194,8 @@ main{margin-left:210px}
 .budget-progress::-webkit-progress-value{background:#6f82dd;border-radius:6px}
 
 
-#collection-nav{overflow-y:auto;min-height:0}
+/* Scroll the entire sidebar at short heights so collections cannot collapse behind the footer. */
+.sidebar{overflow-y:auto;overflow-x:hidden}
+.sidebar > *{flex-shrink:0}
 
 .subtle,.detail-info,.limit-note,.product-meta,.card-bottom,.footer-note,.nav-caption,.brand-sub,.version,.store small,.stat-label,.stat small{color:#657287}

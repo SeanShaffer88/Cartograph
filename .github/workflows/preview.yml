@@ -1,4 +1,4 @@
-name: Verify and publish preview
+name: Verify Windows preview
 
 on:
   push:
@@ -36,32 +36,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Electron install failed' }
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.58.2
           if ($LASTEXITCODE -ne 0) { throw 'Desktop driver install failed' }
-      - name: Native desktop integration with synthetic stores
-        shell: pwsh
-        env:
-          DEBUG: pw:browser
-          ELECTRON_ENABLE_LOGGING: '1'
-        run: |
-          node scripts/diagnose-native.cjs
-          $env:CARTOGRAPH_PLAYWRIGHT = Join-Path $PWD 'node_modules/playwright'
-          $env:CARTOGRAPH_ELECTRON = Join-Path $PWD 'node_modules/electron/dist/electron.exe'
-          node --test test/desktop.cjs
-          if ($LASTEXITCODE -ne 0) { throw 'Native desktop gate failed' }
-
-  publish:
-    needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: windows-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '24'
-      - name: Install Electron from the official package
-        run: npm install --no-audit --no-fund
       - name: Build portable preview and source archive
         shell: pwsh
         run: |
@@ -75,15 +49,34 @@ jobs:
             '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
           }
           [IO.File]::WriteAllLines((Join-Path $PWD 'dist/SHA256SUMS.txt'), $lines, [Text.UTF8Encoding]::new($false))
-      - name: Publish an immutable early-access prerelease
+          Write-Output "Source commit: $env:GITHUB_SHA"
+          Get-Content -LiteralPath dist/SHA256SUMS.txt
+          Write-Output "Checksum manifest SHA-256: $((Get-FileHash -LiteralPath dist/SHA256SUMS.txt -Algorithm SHA256).Hash.ToLowerInvariant())"
+      - name: Launch the extracted Windows ZIP and test shopping flows
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
+          ELECTRON_ENABLE_LOGGING: '1'
         run: |
-          gh release view v0.1.0 --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Output 'v0.1.0 already exists; leaving its tag and assets unchanged.'
-            exit 0
-          }
-          gh release create v0.1.0 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Cartograph 0.1.0 - Early-access preview' --notes-file RELEASE-NOTES.md dist/Cartograph-0.1.0-Windows-test-build.zip dist/Cartograph-0.1.0-source.zip dist/SHA256SUMS.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Prerelease publication failed' }
+          $expanded = Join-Path $env:RUNNER_TEMP 'Extracted Cartograph preview'
+          Expand-Archive -LiteralPath dist/Cartograph-0.1.0-Windows-test-build.zip -DestinationPath $expanded
+          $env:CARTOGRAPH_PLAYWRIGHT = Join-Path $PWD 'node_modules/playwright'
+          $env:CARTOGRAPH_PACKAGED_EXE = Join-Path $expanded 'Cartograph/Cartograph.exe'
+          $env:CARTOGRAPH_SCREENSHOT = Join-Path $env:RUNNER_TEMP 'cartograph-desktop.png'
+          node --test test/desktop.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows preview gate failed' }
+      - name: Stage only the tested archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cartograph-verified-preview
+          if-no-files-found: error
+          path: |
+            dist/Cartograph-0.1.0-Windows-test-build.zip
+            dist/Cartograph-0.1.0-source.zip
+            dist/SHA256SUMS.txt
+      - name: Retain desktop evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cartograph-desktop-evidence
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/cartograph-desktop*.png
