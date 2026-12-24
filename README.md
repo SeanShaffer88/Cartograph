@@ -1,4 +1,20 @@
-# Cartograph
+<h1 align="center">Cartograph</h1>
+<p align="center"><strong>Collect, compare and organize shopping finds.</strong></p>
+<p align="center">A Windows shopping workspace; early access, not a production browser.</p>
+
+<div align="center">
+
+[English](README.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Polski](docs/i18n/README.pl.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-Hans.md)
+
+[![Preview](https://img.shields.io/badge/preview-v0.1.0-orange)](https://github.com/SeanShaffer88/Cartograph/releases/tag/v0.1.0) · [![Build checks](https://github.com/SeanShaffer88/Cartograph/actions/workflows/preview.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/Cartograph/actions/workflows/preview.yml) · [![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](README.md) · [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[Windows test ZIP](https://github.com/SeanShaffer88/Cartograph/releases/download/v0.1.0/Cartograph-0.1.0-Windows-test-build.zip) · [Source ZIP](https://github.com/SeanShaffer88/Cartograph/releases/download/v0.1.0/Cartograph-0.1.0-source.zip) · [SHA-256](https://github.com/SeanShaffer88/Cartograph/releases/download/v0.1.0/SHA256SUMS.txt) · [Release notes](https://github.com/SeanShaffer88/Cartograph/releases/tag/v0.1.0)
+
+</div>
+
+Current **unsigned development prerelease: 0.1.0**. Windows synthetic-store tests passed; live retailer login, checkout, site challenges, price accuracy and notification delivery remain unverified. No installer or Cartograph account. Local data is not encrypted; read [VERIFICATION.md](VERIFICATION.md) before using sensitive accounts.
+
+The linked localized quick guides are machine-assisted and await native-language review. The English documentation remains the detailed reference; translated documentation does not promise a localized application interface.
 
 **Early-access development preview.** Native and live-retailer acceptance gaps
 are tracked in [VERIFICATION.md](VERIFICATION.md). Public prerelease builds are
